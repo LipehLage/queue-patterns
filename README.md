@@ -99,13 +99,18 @@ idempotência) como função pura, e o job de integração sobe um RabbitMQ como
 service container e verifica o fluxo de ponta a ponta — inclusive a mensagem
 condenada chegando à DLQ.
 
-## O que este projeto exercitou
+## Uma decisão que vale comentário
 
-- Topologia de retry com TTL + dead-letter exchange, sem plugins
-- Separação entre política de resiliência (pura, testável) e runtime de broker
-- Teste de integração com service container no GitHub Actions
-- Entrega at-least-once na prática: publicar o desvio antes do ack e deixar a
-  idempotência segurar o efeito
+A política de resiliência (quando fazer retry, quando mandar para a DLQ,
+como deduplicar) está em `core.py` como função pura — sem pika, sem
+RabbitMQ, sem nenhuma dependência de broker. O `rabbit.py` é a cola que
+conecta o resultado dessa função ao mundo real.
+
+O motivo é testabilidade: o caminho mais importante do sistema — "mensagem
+que falha 3 vezes vai para a DLQ" — pode ser verificado em milissegundos,
+sem Docker, sem sleep, sem flakiness. Quando o teste de integração com
+RabbitMQ falha, você sabe que o problema é de topologia ou configuração,
+não da lógica de decisão.
 
 ## Licença
 
